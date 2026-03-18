@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greenhouse Gas Data Lab</title>
+    <style>
+        :root {
+            --primary: #2C3E50;
+            --secondary: #34495E;
+            --accent: #3498DB;
+            --text: #333;
+            --bg: #ECF0F1;
+            --success: #2ecc71;
+            --warning: #e67e22;
+            --danger: #e74c3c;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: var(--primary);
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        .subtitle {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+            text-align: center;
+            max-width: 800px;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            max-width: 1000px;
+            justify-content: center;
+        }
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 250px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .control-group label.header {
+            font-weight: bold;
+            color: var(--primary);
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 4px;
+            margin-bottom: 5px;
+        }
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-weight: normal;
+        }
+        .timer-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+        .timer-display {
+            font-family: monospace;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--primary);
+            flex-grow: 1;
+            text-align: center;
+        }
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        button:hover { background: #2980b9; }
+        button.btn-danger { background: var(--danger); }
+        button.btn-danger:hover { background: #c0392b; }
+        button.btn-success { background: var(--success); width: 100%; padding: 12px; font-size: 1.1em;}
+        button.btn-success:hover { background: #27ae60; }
+        
+        .canvas-container {
+            position: relative;
+        }
+        canvas {
+            background: #000;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .data-hud {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 14px;
+            border: 2px solid var(--primary);
+        }
+        .data-hud div { margin-bottom: 5px; }
+        .data-hud span { font-weight: bold; color: var(--primary); font-size: 1.1em;}
+        
+        .info-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-width: 1000px;
+            width: 100%;
+            margin-top: 20px;
+            box-sizing: border-box;
+            border-top: 5px solid var(--accent);
+        }
+        .info-panel h3 { margin-top: 0; color: var(--primary); }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            margin-right: 5px;
+        }
+        .badge.ghg { background-color: var(--danger); }
+        .badge.non-ghg { background-color: var(--success); }
+        .badge.smog { background-color: var(--warning); }
+        .chem-connection {
+            background-color: #e8f4f8;
+            border-left: 4px solid var(--accent);
+            padding: 10px 15px;
+            margin-top: 15px;
+            border-radius: 0 4px 4px 0;
+        }
+        .hidden-content {
+            display: none;
+            margin-top: 15px;
+        }
+        .hidden-content.visible {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .lock-container {
+            background: #f8f9fa;
+            border: 2px dashed #bdc3c7;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #ecf0f1;
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .password-box {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+        .password-box input {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Greenhouse Gas Data Lab</h1>
+    <div class="subtitle">
+        Run trials to collect data on how often different gases absorb Visible vs. Infrared Light. Use your data to deduce which gases are "greenhouse gases."
+    </div>
+
+    <div class="container">
+        <!-- Controls -->
+        <div class="controls">
+            
+            <div class="timer-controls">
+                <button id="playPauseBtn" onclick="togglePause()">Pause ⏸</button>
+                <div class="timer-display" id="timerDisplay">0.0s</div>
+                <button class="btn-danger" onclick="resetSim()">Reset ↺</button>
+            </div>
+
+            <div class="control-group">
+                <label class="header">Select Light Type</label>
+                <label class="radio-label">
+                    <input type="radio" name="lightType" value="visible" checked onchange="changeLight()"> 
+                    Visible Light (From Sun)
+                </label>
+                <label class="radio-label">
+                    <input type="radio" name="lightType" value="infrared" onchange="changeLight()"> 
+                    Infrared Light (From Earth)
+                </label>
+            </div>
+            
+            <div class="control-group" style="margin-top: 10px;">
+                <label class="header">Select Gas Molecule</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="N2" checked onchange="changeMolecule()"> Nitrogen (N₂)</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="O2" onchange="changeMolecule()"> Oxygen (O₂)</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="H2O" onchange="changeMolecule()"> Water Vapor (H₂O)</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="CO2" onchange="changeMolecule()"> Carbon Dioxide (CO₂)</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="CH4" onchange="changeMolecule()"> Methane (CH₄)</label>
+                <label class="radio-label"><input type="radio" name="molecule" value="NO2" onchange="changeMolecule()"> Nitrogen Dioxide (NO₂)</label>
+            </div>
+        </div>
+
+        <!-- Canvas and HUD -->
+        <div class="canvas-container">
+            <canvas id="simCanvas" width="600" height="350"></canvas>
+            <div class="data-hud">
+                <div>Total Sent: <span id="hudSent">0</span></div>
+                <hr style="border:0; border-top:1px solid #ccc; margin:5px 0;">
+                <div>Passed Through: <span id="hudPassed" style="color:var(--success)">0</span></div>
+                <div>Absorbed: <span id="hudAbsorbed" style="color:var(--danger)">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div class="info-panel" id="infoPanel">
+        <h3 id="infoTitle">Molecule Details</h3>
+        
+        <!-- Locked State UI -->
+        <div id="lockedState" class="lock-container">
+            <p>🔒 <strong>Conclusions Locked</strong></p>
+            <p style="font-size: 0.9em; color: #7f8c8d;"><em>Test every molecule with BOTH Visible and Infrared light for at least 10 seconds each to unlock the scientific conclusions.</em></p>
+            <div style="font-weight: bold; color: var(--primary); margin-top: 10px;">
+                Progress: <span id="progressText">0 / 12</span> combinations completed
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <div class="password-box">
+                <input type="password" id="unlockPwd" placeholder="Teacher Override">
+                <button onclick="checkPassword()" style="padding: 4px 8px; font-size: 0.9em; background: #95a5a6;">Unlock</button>
+            </div>
+        </div>
+
+        <!-- Unlocked State UI -->
+        <div id="unlockedState" style="display: none;">
+            <p style="color: var(--success); font-weight: bold;">✅ Lab Complete! You may now review the chemical truths below.</p>
+            <button id="revealBtn" class="btn-success" onclick="toggleInfo()">Reveal Scientific Conclusions</button>
+            
+            <div id="hiddenInfoContent" class="hidden-content">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Simulation State
+        let isPaused = false;
+        let timeElapsed = 0; // in milliseconds for current trial counter
+        let lastFrameTime = performance.now();
+        let infoRevealed = false;
+
+        // Progress Tracking State
+        const requiredTimeMs = 10000; // 10 seconds
+        let comboTimes = {};
+        const moleculesList = ['N2', 'O2', 'H2O', 'CO2', 'CH4', 'NO2'];
+        const lightsList = ['visible', 'infrared'];
+        moleculesList.forEach(m => lightsList.forEach(l => comboTimes[`${m}_${l}`] = 0));
+        let isUnlocked = false;
+
+        // Lab Data Counters
+        let dataSent = 0;
+        let dataPassed = 0;
+        let dataAbsorbed = 0;
+
+        // Molecule properties and educational text
+        const moleculeData = {
+            N2: {
+                name: "Nitrogen (N₂)",
+                badges: [{class: "non-ghg", text: "Transparent to IR"}, {class: "non-ghg", text: "Transparent to Visible"}],
+                desc: "Nitrogen makes up 78% of Earth's atmosphere. Its tight bond ignores both visible light and infrared heat. It is NOT a greenhouse gas.",
+                chem: "Mostly unreactive. Passes through combustion engines unchanged, unless temperatures are extreme.",
+                probVis: 0.0,
+                probIR: 0.0
+            },
+            O2: {
+                name: "Oxygen (O₂)",
+                badges: [{class: "non-ghg", text: "Transparent to IR"}, {class: "non-ghg", text: "Transparent to Visible"}],
+                desc: "Oxygen makes up 21% of our atmosphere. It is transparent to both light types. It is NOT a greenhouse gas.",
+                chem: "The crucial reactant in combustion. Fossil fuels must react with O₂ to release energy.",
+                probVis: 0.0,
+                probIR: 0.0
+            },
+            H2O: {
+                name: "Water Vapor (H₂O)",
+                badges: [{class: "ghg", text: "Primary Greenhouse Gas"}, {class: "non-ghg", text: "Transparent to Visible"}],
+                desc: "Water vapor is actually the most abundant greenhouse gas in the atmosphere! It lets visible light through perfectly, but strongly absorbs infrared heat.",
+                chem: "A primary product of complete hydrocarbon combustion (alongside CO₂). However, the amount of H₂O in the air is mostly controlled by temperature (the water cycle), not direct human emissions.",
+                probVis: 0.0,
+                probIR: 0.60 // High IR absorption
+            },
+            CO2: {
+                name: "Carbon Dioxide (CO₂)",
+                badges: [{class: "ghg", text: "Greenhouse Gas"}, {class: "non-ghg", text: "Transparent to Visible"}],
+                desc: "A classic greenhouse gas. It lets visible sunlight pass through perfectly, but absorbs roughly 1/3rd of the outgoing infrared heat, scattering it back towards Earth.",
+                chem: "The primary product of complete hydrocarbon combustion. We create this when we burn oil, coal, and gas.",
+                probVis: 0.0,
+                probIR: 0.35 // 35% IR absorption
+            },
+            CH4: {
+                name: "Methane (CH₄)",
+                badges: [{class: "ghg", text: "Potent Greenhouse Gas"}, {class: "non-ghg", text: "Transparent to Visible"}],
+                desc: "Methane's complex structure makes it a highly potent greenhouse gas. Notice how it traps infrared heat much more frequently than CO₂ (~80% vs ~35%).",
+                chem: "Methane is unburned natural gas. Leaking it directly into the air (physical change) causes extreme warming. Burning it (chemical change) turns it into CO₂, which is weaker but lasts longer in the atmosphere.",
+                probVis: 0.0,
+                probIR: 0.80 // 80% IR absorption
+            },
+            NO2: {
+                name: "Nitrogen Dioxide (NO₂) - Smog",
+                badges: [{class: "smog", text: "Visible Light Blocker"}, {class: "ghg", text: "Weak GHG"}],
+                desc: "Unlike perfect greenhouse gases, NO₂ actually absorbs visible sunlight (making smog look brownish-yellow). It blocks energy from reaching the surface, but also weakly traps heat.",
+                chem: "A product of high-temperature combustion. Nitrogen and Oxygen in the air don't normally react, but the extreme heat of a car engine forces them to bond into NOx pollutants.",
+                probVis: 0.60, // Blocks 60% of visible light
+                probIR: 0.15   // Weak IR interaction
+            }
+        };
+
+        let currentLight = 'visible';
+        let currentMol = 'N2';
+        let photons = [];
+        let vibrationFrames = 0;
+        let emissionCooldown = 0;
+
+        const lightProps = {
+            visible: { color: '#F1C40F', waveLength: 20, amplitude: 10, speed: 5, name: "Visible Light" },
+            infrared: { color: '#E74C3C', waveLength: 40, amplitude: 15, speed: 3, name: "Infrared Heat" }
+        };
+
+        // --- UI & Controls ---
+
+        function checkPassword() {
+            const pwd = document.getElementById('unlockPwd').value.toLowerCase();
+            if (pwd === 'science') {
+                unlockConclusions();
+            } else {
+                alert("Incorrect override password.");
+            }
+        }
+
+        function unlockConclusions() {
+            isUnlocked = true;
+            document.getElementById('lockedState').style.display = 'none';
+            document.getElementById('unlockedState').style.display = 'block';
+        }
+
+        function updateProgressUI() {
+            if (isUnlocked) return;
+            
+            let completed = 0;
+            let total = Object.keys(comboTimes).length;
+            
+            for (let key in comboTimes) {
+                if (comboTimes[key] >= requiredTimeMs) {
+                    completed++;
+                }
+            }
+            
+            document.getElementById('progressText').innerText = `${completed} / ${total}`;
+            document.getElementById('progressFill').style.width = `${(completed / total) * 100}%`;
+            
+            if (completed === total) {
+                unlockConclusions();
+            }
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('playPauseBtn').innerText = isPaused ? "Play ▶️" : "Pause ⏸";
+            document.getElementById('playPauseBtn').style.background = isPaused ? "var(--success)" : "var(--accent)";
+            if(!isPaused) lastFrameTime = performance.now(); // reset time gap
+        }
+
+        function resetSim() {
+            dataSent = 0;
+            dataPassed = 0;
+            dataAbsorbed = 0;
+            timeElapsed = 0;
+            photons = [];
+            vibrationFrames = 0;
+            updateHUD();
+            document.getElementById('timerDisplay').innerText = "0.0s";
+        }
+
+        function updateHUD() {
+            document.getElementById('hudSent').innerText = dataSent;
+            document.getElementById('hudPassed').innerText = dataPassed;
+            document.getElementById('hudAbsorbed').innerText = dataAbsorbed;
+        }
+
+        function changeLight() {
+            currentLight = document.querySelector('input[name="lightType"]:checked').value;
+            resetSim();
+        }
+
+        function changeMolecule() {
+            currentMol = document.querySelector('input[name="molecule"]:checked').value;
+            resetSim();
+            if (infoRevealed) updateHiddenInfo(); // Update text if already revealed
+        }
+
+        function toggleInfo() {
+            infoRevealed = !infoRevealed;
+            const content = document.getElementById('hiddenInfoContent');
+            const btn = document.getElementById('revealBtn');
+            
+            if (infoRevealed) {
+                updateHiddenInfo();
+                content.classList.add('visible');
+                btn.innerText = "Hide Scientific Conclusions";
+                btn.style.background = "var(--secondary)";
+            } else {
+                content.classList.remove('visible');
+                btn.innerText = "Reveal Scientific Conclusions";
+                btn.style.background = "var(--success)";
+            }
+        }
+
+        function updateHiddenInfo() {
+            const data = moleculeData[currentMol];
+            let badgesHTML = data.badges.map(b => `<div class="badge ${b.class}">${b.text}</div>`).join('');
+            
+            document.getElementById('hiddenInfoContent').innerHTML = `
+                <h3 style="margin-bottom: 5px;">${data.name} Properties</h3>
+                ${badgesHTML}
+                <p>${data.desc}</p>
+                <div class="chem-connection">
+                    <strong>Chemical Change Connection:</strong><br>
+                    ${data.chem}
+                </div>
+            `;
+        }
+
+        // --- Drawing & Physics ---
+
+        function drawMolecule(x, y) {
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (vibrationFrames > 0) {
+                const shake = currentMol === 'NO2' && currentLight === 'visible' ? 4 : 8;
+                ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+            }
+
+            const drawAtom = (ax, ay, radius, color) => {
+                ctx.beginPath();
+                ctx.arc(ax, ay, radius, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.strokeStyle = '#222';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            };
+            const drawBond = (x1, y1, x2, y2) => {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            };
+
+            if (currentMol === 'N2') {
+                drawBond(-15, 0, 15, 0);
+                drawAtom(-15, 0, 18, '#3498DB');
+                drawAtom(15, 0, 18, '#3498DB');
+            } else if (currentMol === 'O2') {
+                drawBond(-15, 0, 15, 0);
+                drawAtom(-15, 0, 18, '#E74C3C');
+                drawAtom(15, 0, 18, '#E74C3C');
+            } else if (currentMol === 'H2O') {
+                drawBond(0, -5, -15, 12);
+                drawBond(0, -5, 15, 12);
+                drawAtom(-15, 12, 12, '#ECF0F1'); // H
+                drawAtom(15, 12, 12, '#ECF0F1');  // H
+                drawAtom(0, -5, 16, '#E74C3C');   // O
+            } else if (currentMol === 'CO2') {
+                drawBond(-25, 0, 25, 0);
+                drawAtom(-25, 0, 16, '#E74C3C');
+                drawAtom(25, 0, 16, '#E74C3C');
+                drawAtom(0, 0, 18, '#7F8C8D');
+            } else if (currentMol === 'CH4') {
+                drawBond(0, 0, 0, -25); drawBond(0, 0, 0, 25);
+                drawBond(0, 0, -25, 0); drawBond(0, 0, 25, 0);
+                drawAtom(0, -25, 12, '#ECF0F1'); drawAtom(0, 25, 12, '#ECF0F1');
+                drawAtom(-25, 0, 12, '#ECF0F1'); drawAtom(25, 0, 12, '#ECF0F1');
+                drawAtom(0, 0, 18, '#7F8C8D');
+            } else if (currentMol === 'NO2') {
+                drawBond(0, 5, -20, -15);
+                drawBond(0, 5, 20, -15);
+                drawAtom(-20, -15, 16, '#E74C3C'); 
+                drawAtom(20, -15, 16, '#E74C3C');
+                drawAtom(0, 5, 18, '#3498DB');
+            }
+            ctx.restore();
+        }
+
+        function createPhoton(isEmission = false, startX, startY, angle) {
+            const props = lightProps[currentLight];
+            let vx, vy, x, y;
+            
+            if (isEmission) {
+                vx = Math.cos(angle) * props.speed;
+                vy = Math.sin(angle) * props.speed;
+                x = startX; y = startY;
+            } else {
+                vx = props.speed; vy = 0;
+                x = -20; y = canvas.height / 2 + (Math.random() * 20 - 10);
+                dataSent++;
+                updateHUD();
+            }
+
+            photons.push({
+                x: x, y: y, vx: vx, vy: vy,
+                distance: 0, type: currentLight,
+                active: true, isEmission: isEmission, hasEvaluatedCollision: false
+            });
+        }
+
+        function updateAndDrawPhotons() {
+            const props = lightProps[currentLight];
+            const molX = canvas.width / 2;
+
+            for (let i = photons.length - 1; i >= 0; i--) {
+                let p = photons[i];
+                if (!p.active) continue;
+
+                if (!isPaused) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.distance += Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+                }
+
+                // Drawing calculations
+                let angle = Math.atan2(p.vy, p.vx);
+                let perpX = -Math.sin(angle);
+                let perpY = Math.cos(angle);
+                let waveOffset = Math.sin(p.distance / props.waveLength) * props.amplitude;
+                let drawX = p.x + perpX * waveOffset;
+                let drawY = p.y + perpY * waveOffset;
+
+                // Draw photon
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, 4, 0, Math.PI * 2);
+                ctx.fillStyle = props.color;
+                ctx.fill();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = props.color;
+
+                ctx.beginPath();
+                ctx.moveTo(drawX, drawY);
+                ctx.lineTo(drawX - p.vx*2 - perpX*waveOffset, drawY - p.vy*2 - perpY*waveOffset);
+                ctx.strokeStyle = props.color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Physics Collision: Only evaluate exactly ONCE when photon reaches the molecule's X-plane
+                if (!isPaused && !p.isEmission && !p.hasEvaluatedCollision) {
+                    if (p.x >= molX - 5) {
+                        p.hasEvaluatedCollision = true;
+                        
+                        const data = moleculeData[currentMol];
+                        const prob = p.type === 'visible' ? data.probVis : data.probIR;
+                        
+                        // Roll the dice ONCE
+                        if (Math.random() < prob) {
+                            p.active = false;
+                            vibrationFrames = 45; // trigger shake
+                            dataAbsorbed++;
+                            updateHUD();
+                            photons.splice(i, 1);
+                            continue;
+                        } else {
+                            dataPassed++;
+                            updateHUD();
+                        }
+                    }
+                }
+
+                // Remove off-screen photons
+                if (p.x > canvas.width + 50 || p.x < -50 || p.y > canvas.height + 50 || p.y < -50) {
+                    photons.splice(i, 1);
+                }
+            }
+        }
+
+        function loop(timestamp) {
+            // Timer logic
+            if (!isPaused) {
+                let dt = timestamp - lastFrameTime;
+                timeElapsed += dt;
+                document.getElementById('timerDisplay').innerText = (timeElapsed / 1000).toFixed(1) + "s";
+                
+                // Track progress towards 10s goal for the current combination
+                let comboKey = `${currentMol}_${currentLight}`;
+                if (comboTimes[comboKey] < requiredTimeMs) {
+                    comboTimes[comboKey] += dt;
+                    if (comboTimes[comboKey] >= requiredTimeMs) {
+                        updateProgressUI();
+                    }
+                }
+            }
+            lastFrameTime = timestamp;
+
+            // Background
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Scenery text
+            ctx.fillStyle = '#FFF';
+            ctx.font = '16px sans-serif';
+            ctx.fillText(currentLight === 'visible' ? "☀️ Sun" : "🌍 Earth Surface", 10, 30);
+            ctx.fillText("Space 🌌", canvas.width - 80, 30);
+
+            // Spawning logic
+            if (!isPaused) {
+                if (emissionCooldown <= 0 && vibrationFrames === 0) {
+                    createPhoton(false);
+                    emissionCooldown = 40; 
+                }
+                if (emissionCooldown > 0) emissionCooldown--;
+
+                if (vibrationFrames > 0) {
+                    vibrationFrames--;
+                    if (vibrationFrames === 0) {
+                        // Re-emit absorbed photon
+                        const randomAngle = Math.random() * Math.PI * 2;
+                        createPhoton(true, canvas.width/2, canvas.height/2, randomAngle);
+                    }
+                }
+            }
+
+            // Draw and update
+            updateAndDrawPhotons();
+            drawMolecule(canvas.width / 2, canvas.height / 2);
+
+            requestAnimationFrame(loop);
+        }
+
+        // Initialize
+        updateProgressUI();
+        requestAnimationFrame(loop);
+    </script>
+</body>
+</html>
